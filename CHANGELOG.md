@@ -1,5 +1,44 @@
 # Changelog
 
+## [1.3.0] — 2026-05-08 — Plan E: new plugin identifier (clean slate)
+
+### Why
+v1.2.4 reverted the Lua sources byte-identically to the working v1.1.2
+baseline, yet still crashed at the click of File → Export with the
+same `bad argument #3 to '?' (number expected, got string)`. Diagnostic
+performed with the user (find on `~/Library`, no plugin-specific files
+surfaced) confirmed the crash is **not in our code** — it is in the
+property-table state Lightroom Classic persists per plugin
+identifier (in the catalog file and/or
+`com.adobe.LightroomClassicCC7.plist`). The five v1.2.x attempts
+wrote keys/values that LR carries forward across uninstall/reinstall
+and that even the v1.1.2 dialog cannot read back.
+
+### Fix
+The plugin identifier is bumped from
+`com.photo-toolbox.webp-export` to `com.photo-toolbox.webp-export-v2`.
+Lightroom treats this as a brand-new plugin, with zero persisted
+state to inherit. Code stays at the v1.2.4 baseline (= v1.1.2 stable).
+
+### User-visible impact
+- Plug-in Manager will list two entries for users who already had a
+  v1.2.x install: the legacy "Photo Toolbox WebP Export" (broken,
+  cannot be repaired in place) and the new one of the same name.
+  Users should remove the legacy entry manually after installing
+  v1.3.0.
+- File → Export → WebP service should now render the dialog cleanly
+  on a first-time install of v1.3.0.
+
+### Other changes
+- `Info.lua` VERSION → `{ 1, 3, 0, 0 }`.
+- `Info.lua` `LrToolkitIdentifier` → `com.photo-toolbox.webp-export-v2`.
+- Update checker `current` → `"1.3.0"`.
+
+### Path forward
+Same as v1.2.4: features lost (LR-native resize UI, file naming
+template, TIFF intermediate guarantee) will be reintroduced one at a
+time on a v1.3.x track, each one tested in LR Classic before merge.
+
 ## [1.2.4] — 2026-05-08 — Plan D: full revert of Lua sources to v1.1.2 stable base
 
 ### Fixed
