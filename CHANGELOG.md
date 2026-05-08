@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.2.2] — 2026-05-08 — Hotfix: remove anonymous-function bindings in dialog
+
+### Fixed
+- v1.2.1 still crashed at the click of "Export" with the same
+  `bad argument #3 to '?' (number expected, got string)` even after
+  removing the LR_* preset-field defaults. Root cause is the new
+  conditional `visible` / `enabled` bindings in `ExportDialog.lua`
+  built via `LrView.bind { key = ..., transform = function(v) ... end }`:
+  the `transform` callback is the anonymous function ('?') the error
+  message refers to, and some LR Classic builds reject the derived
+  binding outright during dialog construction.
+- Removed the two `LrView.bind { transform = ... }` blocks:
+  - Resize secondary edge edit_field is always rendered (was conditionally
+    `visible` only when constraint == "fitBoth"). It is still ignored by
+    `buildResizeArgs` unless the user picks "Width & Height (fit)".
+  - File-naming suffix label + edit_field are always enabled (were
+    conditionally enabled only when template == "suffix"). The suffix is
+    still ignored by `buildOutputName` unless template == "suffix".
+- Slight UX cost (two controls always visible/enabled instead of
+  contextually shown) accepted in exchange for crash-free dialog. Will
+  reintroduce contextual visibility via a different mechanism in a
+  future release.
+- Update checker: `current` bumped to `"1.2.2"`.
+
 ## [1.2.1] — 2026-05-08 — Hotfix: defensive export preset fields
 
 ### Fixed
