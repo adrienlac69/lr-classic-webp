@@ -25,12 +25,16 @@ A Lightroom Classic plugin that adds native WebP export capability by bundling t
 ### M2 — Photo Toolbox Integration
 - [x] Host ZIP download on Vercel (www.photo-toolbox.fr)
 - [x] Update checker via `/api/plugin/latest` (silent on network errors)
-- [x] Resize output in pixels (max width/height via cwebp `-resize`, aspect ratio preserved)
+- [x] Resize output in pixels (LR-native model: longEdge / shortEdge / width / height / fitBoth)
+- [x] File naming template support (Original / Original + suffix, whitelist `[^%w%-_]`)
 - [ ] Output folder picker (export to custom location)
-- [ ] File naming template support
 - [ ] Batch progress: per-file status in progress bar
 - [ ] Localization: complete French translation
 - [ ] Plugin icon (proper branded asset)
+
+### Out-of-milestone fixes
+- [x] **P0 quality fix (2026-05-08):** intermediate render format forced to TIFF / sRGB / 8-bit
+      to eliminate double lossy compression (LR → JPEG → cwebp).
 
 ### M3 — Advanced & Distribution
 - [ ] AVIF export support (via `avifenc`)

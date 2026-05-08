@@ -16,10 +16,15 @@ Lightroom Classic export plugin that converts photos to WebP format using bundle
 Adrien Lacour / Photo Toolbox
 
 ## Current Milestone
-**M2 IN PROGRESS — Photo Toolbox integration**
+**M2 IN PROGRESS — Photo Toolbox integration** (last updated 2026-05-08, plugin v1.1.0)
 
-Done: Vercel hosting, update checker, resize in pixels
-Next: output folder picker, file naming, batch progress, localization
+Done: Vercel hosting, update checker, resize (LR-native model), file naming template,
+P0 quality fix (TIFF intermediate format)
+Next: output folder picker, batch progress, complete localization, branded icon
+
+## Known Issues
+_None tracked at this time. The M1 quality regression caused by the JPEG intermediate
+format was resolved on 2026-05-08 by forcing TIFF rendering._
 
 ## Binaries
 - `cwebp` 1.4.0 bundled in `bin/mac/cwebp` and `bin/win/cwebp.exe`
@@ -31,6 +36,10 @@ Next: output folder picker, file naming, batch progress, localization
 - Use `LrLogger("WebPExport")` for debug logging — log filenames only, never full paths
 - Use `LrPathUtils` for all path manipulation (never raw string concat)
 - Validate all user inputs against whitelists before shell concatenation
+- Intermediate render format = TIFF (forced via `LR_format` + `allowFileFormats = { "TIFF" }`),
+  color space sRGB, 8-bit, uncompressed — never JPEG (avoids double lossy compression)
+- File naming suffix sanitized via strict whitelist `[^%w%-_]` before any path or shell use
+- Resize values clamped to `[1, 65535]` and injected through `string.format("%d", ...)`
 - Plugin identifier: `com.photo-toolbox.webp-export`
 - Naming: `photo-toolbox-webp.lrdevplugin` (dev) → `photo-toolbox-webp.lrplugin` (prod)
 
