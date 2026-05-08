@@ -103,57 +103,93 @@ function ExportDialog.sectionsForTopOfDialog(f, propertyTable)
 
             f:row {
                 f:static_text {
-                    title = "Resize:",
+                    title = LOC "$$$/WebP/Dialog/ResizeLabel=Resize:",
                     alignment = "right",
                     width = LrView.share "label_width",
                 },
                 f:checkbox {
-                    value = bind "webp_resize",
-                    title = "Limit maximum dimensions",
+                    value = bind "resizeEnabled",
+                    title = LOC "$$$/WebP/Dialog/ResizeToFit=Resize to fit",
                 },
             },
 
             f:row {
                 f:static_text {
-                    title = "Max width (px):",
+                    title = "",
                     alignment = "right",
                     width = LrView.share "label_width",
-                    enabled = bind "webp_resize",
+                },
+                f:popup_menu {
+                    value = bind "resizeConstraint",
+                    enabled = bind "resizeEnabled",
+                    items = {
+                        { title = LOC "$$$/WebP/Dialog/LongEdge=Long edge",            value = "longEdge"  },
+                        { title = LOC "$$$/WebP/Dialog/ShortEdge=Short edge",          value = "shortEdge" },
+                        { title = LOC "$$$/WebP/Dialog/Width=Width",                   value = "width"     },
+                        { title = LOC "$$$/WebP/Dialog/Height=Height",                 value = "height"    },
+                        { title = LOC "$$$/WebP/Dialog/FitBoth=Width & Height (fit)",  value = "fitBoth"   },
+                    },
                 },
                 f:edit_field {
-                    value = bind "webp_max_width",
+                    value = bind "resizePrimary",
                     width_in_chars = 6,
-                    enabled = bind "webp_resize",
-                    min = 0,
-                    max = 16383,
+                    enabled = bind "resizeEnabled",
+                    min = 1,
+                    max = 65535,
                     increment = 1,
                     precision = 0,
                 },
+                f:edit_field {
+                    value = bind "resizeSecondary",
+                    width_in_chars = 6,
+                    enabled = bind "resizeEnabled",
+                    min = 1,
+                    max = 65535,
+                    increment = 1,
+                    precision = 0,
+                    visible = LrView.bind {
+                        key = "resizeConstraint",
+                        transform = function(v) return v == "fitBoth" end,
+                    },
+                },
+                f:static_text { title = "px" },
+            },
+        },
+        {
+            title = LOC "$$$/WebP/Dialog/FileNaming=File Naming",
+
+            f:row {
                 f:static_text {
-                    title = "0 = auto (preserve aspect ratio)",
-                    enabled = bind "webp_resize",
+                    title = LOC "$$$/WebP/Dialog/Template=Template:",
+                    alignment = "right",
+                    width = LrView.share "label_width",
+                },
+                f:popup_menu {
+                    value = bind "namingTemplate",
+                    items = {
+                        { title = LOC "$$$/WebP/Dialog/OriginalFilename=Original filename",   value = "original" },
+                        { title = LOC "$$$/WebP/Dialog/OriginalSuffix=Original + suffix",     value = "suffix"   },
+                    },
                 },
             },
 
             f:row {
                 f:static_text {
-                    title = "Max height (px):",
+                    title = LOC "$$$/WebP/Dialog/Suffix=Suffix:",
                     alignment = "right",
                     width = LrView.share "label_width",
-                    enabled = bind "webp_resize",
+                    enabled = LrView.bind {
+                        key       = "namingTemplate",
+                        transform = function(v) return v == "suffix" end,
+                    },
                 },
                 f:edit_field {
-                    value = bind "webp_max_height",
-                    width_in_chars = 6,
-                    enabled = bind "webp_resize",
-                    min = 0,
-                    max = 16383,
-                    increment = 1,
-                    precision = 0,
-                },
-                f:static_text {
-                    title = "0 = auto (preserve aspect ratio)",
-                    enabled = bind "webp_resize",
+                    value          = bind "namingSuffix",
+                    width_in_chars = 12,
+                    enabled        = LrView.bind {
+                        key       = "namingTemplate",
+                        transform = function(v) return v == "suffix" end,
+                    },
                 },
             },
         },
