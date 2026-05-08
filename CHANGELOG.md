@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.2.1] — 2026-05-08 — Hotfix: defensive export preset fields
+
+### Fixed
+- v1.2.0 crashed at the moment the user clicked "Export" with
+  `bad argument #3 to '?' (number expected, got string)` before the
+  export dialog could even open. Root cause: the `LR_format` /
+  `LR_export_bitDepth` / `LR_tiff_compressionMethod` defaults seeded in
+  `exportPresetFields` use SDK constants that vary across LR Classic
+  builds and triggered Lua type errors during preset
+  serialization/restoration.
+- Removed those four `LR_*` preset-field defaults. The TIFF intermediate
+  format is still enforced by `allowFileFormats = { "TIFF" }` (a hard
+  binding restriction at LR's level, not an opt-out default), and
+  `allowColorSpaces = { "sRGB" }` keeps color-space coherence. The
+  defensive `logger:warn` if the rendered file is not TIFF stays in
+  place as a safety net.
+- Update checker: `current` bumped to `"1.2.1"` so freshly installed
+  v1.2.1 does not loop on the bezel notification.
+
 ## [2026-05-08] — Release fix v1.2.0
 
 ### Fixed
