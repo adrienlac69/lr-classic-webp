@@ -18,17 +18,16 @@ local exportServiceProvider = {}
 
 -- Force TIFF as the intermediate render format to avoid double lossy compression
 -- (LR -> JPEG -> cwebp would degrade quality before WebP encoding).
+-- We rely on `allowFileFormats` and `allowColorSpaces` to constrain the user
+-- choice; we deliberately do NOT seed `LR_format` / `LR_export_bitDepth` /
+-- `LR_tiff_compressionMethod` defaults in `exportPresetFields` because the
+-- accepted constants vary across LR Classic SDK builds and trigger
+-- "bad argument #3 to '?' (number expected, got string)" on dialog open.
 exportServiceProvider.allowFileFormats        = { "TIFF" }
 exportServiceProvider.allowColorSpaces        = { "sRGB" }
 exportServiceProvider.hideSections            = { "fileNaming", "fileSettings", "imageSettings" }
 exportServiceProvider.canExportVideo          = false
 exportServiceProvider.exportPresetFields      = {
-    -- LR render settings: lock intermediate file to lossless TIFF / sRGB / 8-bit
-    { key = "LR_format",                  default = "TIFF" },
-    { key = "LR_export_colorSpace",       default = "sRGB" },
-    { key = "LR_export_bitDepth",         default = 8 },
-    { key = "LR_tiff_compressionMethod",  default = "compressionMethod_None" },
-
     { key = "webp_quality",    default = 80 },
     { key = "webp_preset",     default = "photo" },
     { key = "webp_method",     default = 4 },
@@ -60,7 +59,7 @@ function exportServiceProvider.startDialog(props)
                 return json.decode(body)
             end)
             if parsed_ok and data and data.version then
-                local current = "1.2.0"
+                local current = "1.2.1"
                 if data.version ~= current then
                     LrDialogs.showBezel(
                         "Photo Toolbox WebP v" .. data.version
