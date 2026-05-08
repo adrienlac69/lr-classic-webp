@@ -139,6 +139,11 @@ function ExportDialog.sectionsForTopOfDialog(f, propertyTable)
                     increment = 1,
                     precision = 0,
                 },
+                -- Secondary edge: only consumed by buildResizeArgs when
+                -- resizeConstraint == "fitBoth". Always rendered (no
+                -- conditional `visible`/transform) to keep the dialog free
+                -- of anonymous-function callbacks that some LR Classic
+                -- builds reject during dialog construction.
                 f:edit_field {
                     value = bind "resizeSecondary",
                     width_in_chars = 6,
@@ -147,10 +152,6 @@ function ExportDialog.sectionsForTopOfDialog(f, propertyTable)
                     max = 65535,
                     increment = 1,
                     precision = 0,
-                    visible = LrView.bind {
-                        key = "resizeConstraint",
-                        transform = function(v) return v == "fitBoth" end,
-                    },
                 },
                 f:static_text { title = "px" },
             },
@@ -173,23 +174,20 @@ function ExportDialog.sectionsForTopOfDialog(f, propertyTable)
                 },
             },
 
+            -- Suffix is always editable. When the template is "original"
+            -- the suffix is ignored by buildOutputName regardless of what
+            -- the user typed, so leaving the field always-enabled is safe
+            -- and avoids the LrView.bind transform callback that crashes
+            -- some LR Classic builds during dialog construction.
             f:row {
                 f:static_text {
                     title = LOC "$$$/WebP/Dialog/Suffix=Suffix:",
                     alignment = "right",
                     width = LrView.share "label_width",
-                    enabled = LrView.bind {
-                        key       = "namingTemplate",
-                        transform = function(v) return v == "suffix" end,
-                    },
                 },
                 f:edit_field {
                     value          = bind "namingSuffix",
                     width_in_chars = 12,
-                    enabled        = LrView.bind {
-                        key       = "namingTemplate",
-                        transform = function(v) return v == "suffix" end,
-                    },
                 },
             },
         },
