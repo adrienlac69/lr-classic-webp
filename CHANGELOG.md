@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — 2026-05-08 — Quality fix + Resize UX + File naming
+## [1.2.0] — 2026-05-08 — Quality fix + Resize UX + File naming
 
 ### Fixed
 - **P0 quality:** intermediate render format forced to TIFF (sRGB, 8-bit, uncompressed)

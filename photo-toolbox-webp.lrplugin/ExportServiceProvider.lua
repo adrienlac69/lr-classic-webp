@@ -16,19 +16,34 @@ local json         = require "JSON"
 
 local exportServiceProvider = {}
 
-exportServiceProvider.allowFileFormats        = nil
-exportServiceProvider.allowColorSpaces        = nil
+-- Force TIFF as the intermediate render format to avoid double lossy compression
+-- (LR -> JPEG -> cwebp would degrade quality before WebP encoding).
+exportServiceProvider.allowFileFormats        = { "TIFF" }
+exportServiceProvider.allowColorSpaces        = { "sRGB" }
 exportServiceProvider.hideSections            = { "fileNaming", "fileSettings", "imageSettings" }
 exportServiceProvider.canExportVideo          = false
 exportServiceProvider.exportPresetFields      = {
+    -- LR render settings: lock intermediate file to lossless TIFF / sRGB / 8-bit
+    { key = "LR_format",                  default = "TIFF" },
+    { key = "LR_export_colorSpace",       default = "sRGB" },
+    { key = "LR_export_bitDepth",         default = 8 },
+    { key = "LR_tiff_compressionMethod",  default = "compressionMethod_None" },
+
     { key = "webp_quality",    default = 80 },
     { key = "webp_preset",     default = "photo" },
     { key = "webp_method",     default = 4 },
     { key = "webp_lossless",   default = false },
     { key = "webp_metadata",   default = "all" },
-    { key = "webp_resize",     default = false },
-    { key = "webp_max_width",  default = 0 },
-    { key = "webp_max_height", default = 0 },
+
+    -- Resize (LR-native model: checkbox + constraint + primary/secondary edge)
+    { key = "resizeEnabled",    default = false      },
+    { key = "resizeConstraint", default = "longEdge" },
+    { key = "resizePrimary",    default = 2048       },
+    { key = "resizeSecondary",  default = 2048       },
+
+    -- File naming template
+    { key = "namingTemplate", default = "original" },
+    { key = "namingSuffix",   default = ""         },
 }
 
 function exportServiceProvider.startDialog(props)
@@ -45,7 +60,7 @@ function exportServiceProvider.startDialog(props)
                 return json.decode(body)
             end)
             if parsed_ok and data and data.version then
-                local current = "1.1.0"
+                local current = "1.2.0"
                 if data.version ~= current then
                     LrDialogs.showBezel(
                         "Photo Toolbox WebP v" .. data.version
