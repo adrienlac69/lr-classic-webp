@@ -66,6 +66,9 @@ photo-toolbox-webp.lrdevplugin/
 - **Latest release:** [v1.0.0](https://github.com/adrienlac69/lr-classic-webp/releases/tag/v1.0.0)
 - **Release workflow:** tag → `gh release create` with ZIP + checksum as assets
 
+## Release Discipline
+**Before any PR touching `Info.lua`, `ExportServiceProvider.lua`, `ExportDialog.lua`, or `WebPExporter.lua`: read [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).** Five broken releases in a row (v1.2.0–v1.2.4) and a forced identifier bump to v1.3.0 codified the rules there. Skipping the manual LR Classic smoke test is what burned us.
+
 ## Build & Test
 - **Dev install:** Symlink or copy `.lrdevplugin` folder into LR Classic plugin directory
 - **macOS:** `~/Library/Application Support/Adobe/Lightroom/Modules/`
