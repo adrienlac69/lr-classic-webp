@@ -1,5 +1,17 @@
 # Changelog
 
+## [2026-05-08] — Release fix v1.2.0
+
+### Fixed
+- ZIP distribué resynchronisé avec `Info.lua` v1.2.0 (le ZIP en production
+  contenait encore `v1.1.0.1` car il avait été uploadé avant le merge du
+  bump de version). Asset `photo-toolbox-webp-v1.2.0.zip` + `checksum.txt`
+  remplacés sur la release GitHub via `gh release upload --clobber`.
+- SHA256 mis à jour dans `photo-toolbox/lib/plugin-config.ts`
+  (`c9603711d0d004cf77bf630563214e054030fe1179db1216fcc43646ff5c24e5`).
+- `plugin-config.ts` : `version`, `downloadUrl` et `checksumUrl` bumpés
+  de `1.1.2` à `1.2.0`.
+
 ## [1.2.0] — 2026-05-08 — Quality fix + Resize UX + File naming
 
 ### Fixed
