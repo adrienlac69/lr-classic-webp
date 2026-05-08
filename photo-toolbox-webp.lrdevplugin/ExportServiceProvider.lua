@@ -16,15 +16,17 @@ local json         = require "JSON"
 
 local exportServiceProvider = {}
 
--- Force TIFF as the intermediate render format to avoid double lossy compression
--- (LR -> JPEG -> cwebp would degrade quality before WebP encoding).
--- We rely on `allowFileFormats` and `allowColorSpaces` to constrain the user
--- choice; we deliberately do NOT seed `LR_format` / `LR_export_bitDepth` /
--- `LR_tiff_compressionMethod` defaults in `exportPresetFields` because the
--- accepted constants vary across LR Classic SDK builds and trigger
--- "bad argument #3 to '?' (number expected, got string)" on dialog open.
-exportServiceProvider.allowFileFormats        = { "TIFF" }
-exportServiceProvider.allowColorSpaces        = { "sRGB" }
+-- v1.2.3 hotfix: dropped `allowFileFormats = { "TIFF" }` and
+-- `allowColorSpaces = { "sRGB" }`. They were the last v1.2.x-specific
+-- service config still in place, and they collide with the user's
+-- previously-persisted preset values (LR keeps the property table for
+-- `com.photo-toolbox.webp-export` across plugin uninstall/reinstall).
+-- When LR rebuilds the dialog with a saved preset whose `LR_format` is
+-- not in the allow-list, the binding pipeline raises
+-- "bad argument #3 to '?' (number expected, got string)".
+-- We surface the TIFF intermediate guarantee differently in a follow-up;
+-- for now LR uses its default format and we keep the defensive
+-- non-blocking warn in WebPExporter if the rendered file is not TIFF.
 exportServiceProvider.hideSections            = { "fileNaming", "fileSettings", "imageSettings" }
 exportServiceProvider.canExportVideo          = false
 exportServiceProvider.exportPresetFields      = {
@@ -59,7 +61,7 @@ function exportServiceProvider.startDialog(props)
                 return json.decode(body)
             end)
             if parsed_ok and data and data.version then
-                local current = "1.2.2"
+                local current = "1.2.3"
                 if data.version ~= current then
                     LrDialogs.showBezel(
                         "Photo Toolbox WebP v" .. data.version
