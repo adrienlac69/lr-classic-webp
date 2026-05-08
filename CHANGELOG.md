@@ -1,5 +1,37 @@
 # Changelog
 
+## [1.2.3] — 2026-05-08 — Hotfix: drop format/colorSpace allow-lists
+
+### Fixed
+- v1.2.2 still crashed with the same `bad argument #3 to '?'` at the
+  click of "Export". Removing the `LR_*` defaults (v1.2.1) and the
+  transform-bindings (v1.2.2) was not enough. The remaining v1.2.x
+  novelty in the service config is the pair
+  `allowFileFormats = { "TIFF" }` + `allowColorSpaces = { "sRGB" }`.
+  These collide with property-table values LR persists across plugin
+  uninstall/reinstall (preset state is keyed by plugin identifier
+  `com.photo-toolbox.webp-export`, not by version). Users who exported
+  on v1.1.x have a stored `LR_format = "JPEG"` that is now outside the
+  allow-list, and LR's binding layer surfaces the rejection as a
+  generic Lua type error during dialog construction.
+- Both allow-lists removed. LR will now render in whatever format the
+  user's preset specifies (or LR's own default).
+
+### Trade-off
+- The TIFF intermediate guarantee from v1.2.0 is **temporarily lost**.
+  Some users may again see a JPEG intermediate, which can produce mild
+  artefacts in the final WebP. The defensive `logger:warn` in
+  `WebPExporter.lua` still flags non-TIFF intermediates so we can
+  measure the impact in the field.
+- A v1.2.4+ will restore the TIFF guarantee through a different
+  mechanism (e.g., setting `LR_format` programmatically inside
+  `processRenderedPhotos` before `waitForRender`, or warning the user
+  in the dialog rather than restricting at the service-config layer).
+
+### Other changes
+- `Info.lua` VERSION → `{ 1, 2, 3, 0 }`.
+- Update checker `current` → `"1.2.3"`.
+
 ## [1.2.2] — 2026-05-08 — Hotfix: remove anonymous-function bindings in dialog
 
 ### Fixed
