@@ -16,17 +16,8 @@ local json         = require "JSON"
 
 local exportServiceProvider = {}
 
--- v1.2.3 hotfix: dropped `allowFileFormats = { "TIFF" }` and
--- `allowColorSpaces = { "sRGB" }`. They were the last v1.2.x-specific
--- service config still in place, and they collide with the user's
--- previously-persisted preset values (LR keeps the property table for
--- `com.photo-toolbox.webp-export` across plugin uninstall/reinstall).
--- When LR rebuilds the dialog with a saved preset whose `LR_format` is
--- not in the allow-list, the binding pipeline raises
--- "bad argument #3 to '?' (number expected, got string)".
--- We surface the TIFF intermediate guarantee differently in a follow-up;
--- for now LR uses its default format and we keep the defensive
--- non-blocking warn in WebPExporter if the rendered file is not TIFF.
+exportServiceProvider.allowFileFormats        = nil
+exportServiceProvider.allowColorSpaces        = nil
 exportServiceProvider.hideSections            = { "fileNaming", "fileSettings", "imageSettings" }
 exportServiceProvider.canExportVideo          = false
 exportServiceProvider.exportPresetFields      = {
@@ -35,16 +26,9 @@ exportServiceProvider.exportPresetFields      = {
     { key = "webp_method",     default = 4 },
     { key = "webp_lossless",   default = false },
     { key = "webp_metadata",   default = "all" },
-
-    -- Resize (LR-native model: checkbox + constraint + primary/secondary edge)
-    { key = "resizeEnabled",    default = false      },
-    { key = "resizeConstraint", default = "longEdge" },
-    { key = "resizePrimary",    default = 2048       },
-    { key = "resizeSecondary",  default = 2048       },
-
-    -- File naming template
-    { key = "namingTemplate", default = "original" },
-    { key = "namingSuffix",   default = ""         },
+    { key = "webp_resize",     default = false },
+    { key = "webp_max_width",  default = 0 },
+    { key = "webp_max_height", default = 0 },
 }
 
 function exportServiceProvider.startDialog(props)
@@ -61,7 +45,7 @@ function exportServiceProvider.startDialog(props)
                 return json.decode(body)
             end)
             if parsed_ok and data and data.version then
-                local current = "1.2.3"
+                local current = "1.2.4"
                 if data.version ~= current then
                     LrDialogs.showBezel(
                         "Photo Toolbox WebP v" .. data.version

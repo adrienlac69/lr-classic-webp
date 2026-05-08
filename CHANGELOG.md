@@ -1,5 +1,49 @@
 # Changelog
 
+## [1.2.4] — 2026-05-08 — Plan D: full revert of Lua sources to v1.1.2 stable base
+
+### Fixed
+- v1.2.0 / v1.2.1 / v1.2.2 / v1.2.3 all crashed with the same
+  `bad argument #3 to '?' (number expected, got string)` at the click
+  of File → Export. Each hotfix removed one suspected cause:
+  - v1.2.1: removed `LR_*` preset-field defaults
+  - v1.2.2: removed `LrView.bind { transform = ... }` callbacks
+  - v1.2.3: removed `allowFileFormats` / `allowColorSpaces` restrictions
+  None unblocked the dialog. The remaining novelties (new
+  `exportPresetFields` keys for resize/naming, new `f:popup_menu` and
+  `f:edit_field` widget configurations with `min/max/precision`,
+  `buildResizeArgs` / `buildOutputName` consumers) are too
+  intertwined to bisect on a live user, so this release performs a
+  **full revert** of the three Lua sources to the v1.1.2 baseline
+  that worked.
+- `ExportDialog.lua`, `ExportServiceProvider.lua`, `WebPExporter.lua`
+  restored verbatim from `git show v1.1.2 -- <file>`. Strings files
+  (`en.lua` / `fr.lua`) keep their v1.2.x-added keys, harmlessly
+  unused by the reverted dialog.
+
+### Removed (temporarily)
+- LR-native resize UI (Long edge / Short edge / Width / Height /
+  Width & Height fit). Reverts to the v1.1.2 model: `webp_resize`
+  checkbox + `webp_max_width` + `webp_max_height` (0 = auto).
+- File naming template (Original / Original + suffix). Reverts to
+  fixed `<base>.webp` output naming.
+- TIFF intermediate format guarantee. Reverts to whatever LR's
+  preset state contains.
+- Defensive `logger:warn` and `croppedDimensions` probe (lived only
+  in the v1.2.x WebPExporter).
+
+### Other changes
+- `Info.lua` VERSION → `{ 1, 2, 4, 0 }`.
+- Update checker `current` → `"1.2.4"` (v1.1.2 had a stale `"1.1.0"`
+  hardcoded; bumped so the bezel doesn't loop on freshly installed
+  v1.2.4).
+
+### Path forward
+- v1.3.0 will reintroduce the new resize UI and file-naming template
+  on top of this stable base, one feature at a time, with each one
+  validated in LR Classic before merge to avoid another four-hotfix
+  death march.
+
 ## [1.2.3] — 2026-05-08 — Hotfix: drop format/colorSpace allow-lists
 
 ### Fixed
