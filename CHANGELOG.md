@@ -1,5 +1,34 @@
 # Changelog
 
+## [Unreleased] — 2026-05-08 — Quality fix + Resize UX + File naming
+
+### Fixed
+- **P0 quality:** intermediate render format forced to TIFF (sRGB, 8-bit, uncompressed)
+  to eliminate double lossy compression (`LR → JPEG → cwebp` → artefacts and oversized WebP).
+  Implemented via `allowFileFormats = { "TIFF" }`, `allowColorSpaces = { "sRGB" }`, and
+  `LR_*` defaults in `exportPresetFields`. Defensive non-blocking `logger:warn` if the
+  intermediate file is ever not TIFF.
+
+### Changed
+- **Resize UI** rewritten to match Lightroom Classic's native model:
+  checkbox "Resize to fit" + constraint popup (`Long edge` / `Short edge` / `Width` /
+  `Height` / `Width & Height (fit)`) + primary edge value (+ secondary when "fit").
+  Removes the previous unintuitive "0 = auto" two-field model.
+- `WebPExporter.buildResizeArgs(props, photoW, photoH)` resolves `longEdge` / `shortEdge`
+  from the photo's cropped dimensions (`getRawMetadata("croppedDimensions")`).
+
+### Added
+- **File naming template:** `Original filename` (default) or `Original + suffix`,
+  with `WebPExporter.buildOutputName(originalLeaf, props)` and a strict suffix whitelist.
+- Localization (EN + FR) for all new dialog labels under `$$$/WebP/Dialog/...`.
+
+### Security
+- Strict whitelist on `namingSuffix` (`gsub("[^%w%-_]", "")`); suffix never reaches the
+  shell directly — only flows into `dstPath`, which is quoted in `buildCommand`.
+- Resize primary/secondary clamped to `[1, 65535]` and injected via `string.format("%d", ...)`.
+- Enum whitelisting on `resizeConstraint` (`VALID_CONSTRAINT`) and `namingTemplate`
+  (`VALID_TEMPLATES`) — invalid values fall back to safe defaults.
+
 ## [1.1.0] — 2026-04-09
 
 ### Added
