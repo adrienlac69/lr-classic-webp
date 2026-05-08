@@ -43,48 +43,8 @@ local function ensureGatekeeperCleared()
     logger:info("Gatekeeper quarantine cleared for cwebp")
 end
 
-local VALID_TEMPLATES  = { original=true, suffix=true }
-local VALID_PRESETS    = { default=true, photo=true, picture=true, drawing=true, icon=true, text=true }
-local VALID_METADATA   = { all=true, exif=true, xmp=true, icc=true, none=true }
-local VALID_CONSTRAINT = { longEdge=true, shortEdge=true, width=true, height=true, fitBoth=true }
-
---- Build the cwebp -resize arguments based on the LR-native constraint model.
---- cwebp: -resize W H (0 on either axis = preserve aspect ratio).
---- Values are clamped to [1, 65535].
---- @param props   table   exportProps from the dialog
---- @param photoW  number  source width  (cropped dimensions, in px)
---- @param photoH  number  source height (cropped dimensions, in px)
---- @return string         arguments to inject into the cwebp command, or ""
-local function buildResizeArgs(props, photoW, photoH)
-    if not props.resizeEnabled then return "" end
-
-    local primary   = tonumber(props.resizePrimary)   or 0
-    local secondary = tonumber(props.resizeSecondary) or 0
-    primary   = math.max(1, math.min(65535, math.floor(primary)))
-    secondary = math.max(1, math.min(65535, math.floor(secondary)))
-
-    local c = props.resizeConstraint
-    if not VALID_CONSTRAINT[c] then return "" end
-
-    if c == "width"   then return string.format("-resize %d 0",  primary)              end
-    if c == "height"  then return string.format("-resize 0 %d",  primary)              end
-    if c == "fitBoth" then return string.format("-resize %d %d", primary, secondary)   end
-
-    -- longEdge / shortEdge: derive the constrained axis from source orientation.
-    if photoW and photoH and photoW > 0 and photoH > 0 then
-        local isLandscape = photoW >= photoH
-        if c == "longEdge" then
-            if isLandscape then return string.format("-resize %d 0", primary)
-            else                return string.format("-resize 0 %d", primary) end
-        end
-        if c == "shortEdge" then
-            if isLandscape then return string.format("-resize 0 %d", primary)
-            else                return string.format("-resize %d 0", primary) end
-        end
-    end
-
-    return ""
-end
+local VALID_PRESETS  = { default=true, photo=true, picture=true, drawing=true, icon=true, text=true }
+local VALID_METADATA = { all=true, exif=true, xmp=true, icc=true, none=true }
 
 --- Sanitize a shell argument: reject anything outside safe characters.
 -- @param value  string
@@ -97,37 +57,12 @@ local function sanitize(value)
     return s
 end
 
---- Build the destination file name (without folder) for a converted photo.
---- Strict whitelist on user-provided suffix: only [A-Za-z0-9-_] allowed,
---- everything else is stripped. Suffix never reaches the shell directly.
---- @param originalLeaf string  source file name (e.g. "IMG_0001.tif")
---- @param props        table   exportProps from the dialog
---- @return string              final file name with .webp extension
-local function buildOutputName(originalLeaf, props)
-    local template = props.namingTemplate
-    if not VALID_TEMPLATES[template] then template = "original" end
-
-    local suffix = ""
-    if template == "suffix" then
-        local raw = tostring(props.namingSuffix or "")
-        local clean = raw:gsub("[^%w%-_]", "")
-        if clean ~= "" then
-            suffix = "-" .. clean
-        end
-    end
-
-    local base = LrPathUtils.removeExtension(originalLeaf)
-    return base .. suffix .. ".webp"
-end
-
 --- Build the cwebp command-line arguments from export settings.
--- @param srcPath   string  source image file (TIFF from LR)
+-- @param srcPath   string  source image file (TIFF/JPEG from LR)
 -- @param dstPath   string  destination .webp file
 -- @param settings  table   export preset fields
--- @param photoW    number  source width (px) for longEdge/shortEdge resolution
--- @param photoH    number  source height (px) for longEdge/shortEdge resolution
 -- @return string   shell command to execute
-local function buildCommand(srcPath, dstPath, settings, photoW, photoH)
+local function buildCommand(srcPath, dstPath, settings)
     local cwebp = getCwebpPath()
     local args  = {}
 
@@ -166,9 +101,14 @@ local function buildCommand(srcPath, dstPath, settings, photoW, photoH)
         args[#args + 1] = "-metadata " .. metadata
     end
 
-    local resizeArgs = buildResizeArgs(settings, photoW, photoH)
-    if resizeArgs ~= "" then
-        args[#args + 1] = resizeArgs
+    if settings.webp_resize then
+        local maxW = tonumber(settings.webp_max_width) or 0
+        local maxH = tonumber(settings.webp_max_height) or 0
+        maxW = math.max(0, math.min(16383, math.floor(maxW)))
+        maxH = math.max(0, math.min(16383, math.floor(maxH)))
+        if maxW > 0 or maxH > 0 then
+            args[#args + 1] = "-resize " .. tostring(maxW) .. " " .. tostring(maxH)
+        end
     end
 
     if WIN_ENV then
@@ -216,34 +156,11 @@ function WebPExporter.processRenderedPhotos(functionContext, exportContext)
             rendition:renditionIsDone(false, pathOrMessage)
         else
             local srcPath = pathOrMessage
-
-            -- Defensive check: intermediate render must be TIFF to avoid double
-            -- lossy compression. Logged as warning (non-blocking) in case the LR
-            -- pipeline ever falls back to another format.
-            local srcExt = string.lower(LrPathUtils.extension(srcPath) or "")
-            if srcExt ~= "tif" and srcExt ~= "tiff" then
-                logger:warn("Intermediate file is not TIFF: " .. srcExt
-                    .. " - artefacts may occur due to double lossy compression")
-            end
-
             local dstDir  = LrPathUtils.parent(srcPath)
-            local dstName = buildOutputName(LrPathUtils.leafName(srcPath), exportContext.propertyTable)
+            local dstName = LrPathUtils.removeExtension(LrPathUtils.leafName(srcPath)) .. ".webp"
             local dstPath = LrPathUtils.child(dstDir, dstName)
 
-            -- Source dimensions (cropped) needed to resolve longEdge/shortEdge.
-            local photoW, photoH
-            local photo = rendition.photo
-            if photo then
-                local ok, dims = LrTasks.pcall(function()
-                    return photo:getRawMetadata("croppedDimensions")
-                end)
-                if ok and dims then
-                    photoW = tonumber(dims.width)
-                    photoH = tonumber(dims.height)
-                end
-            end
-
-            local cmd    = buildCommand(srcPath, dstPath, exportContext.propertyTable, photoW, photoH)
+            local cmd    = buildCommand(srcPath, dstPath, exportContext.propertyTable)
             local result = LrTasks.execute(cmd)
 
             if result ~= 0 then
