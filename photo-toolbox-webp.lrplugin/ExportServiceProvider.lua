@@ -32,6 +32,9 @@ exportServiceProvider.exportPresetFields      = {
 }
 
 function exportServiceProvider.startDialog(props)
+    -- Repair settings persisted as strings by v1.3.0 and earlier
+    WebPExporter.normalizeSettings(props)
+
     -- Update checker (silent on network errors)
     LrTasks.startAsyncTask(function()
         local ok, body = LrTasks.pcall(function()
@@ -45,7 +48,7 @@ function exportServiceProvider.startDialog(props)
                 return json.decode(body)
             end)
             if parsed_ok and data and data.version then
-                local current = "1.3.0"
+                local current = "1.3.1"
                 if data.version ~= current then
                     LrDialogs.showBezel(
                         "Photo Toolbox WebP v" .. data.version
@@ -59,6 +62,8 @@ function exportServiceProvider.startDialog(props)
 end
 
 function exportServiceProvider.sectionsForTopOfDialog(f, propertyTable)
+    -- Runs again here: the controls below must never receive a string.
+    WebPExporter.normalizeSettings(propertyTable)
     return ExportDialog.sectionsForTopOfDialog(f, propertyTable)
 end
 

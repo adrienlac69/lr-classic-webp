@@ -1,5 +1,39 @@
 # Changelog
 
+## [1.3.1] — 2026-12-10 — Fix: export dialog crash after typing a value
+
+### Root cause (corrects the v1.2.x → v1.3.0 diagnosis)
+The `bad argument #3 to '?' (number expected, got string)` crash is a bug
+in the plugin code, present since v1.0.0, not a corruption of LR's
+persisted state. The Quality and Method `f:edit_field` controls had no
+`min` / `max` / `precision`, so they were text fields: a typed value was
+stored as a string (`"85"`). LR persists it with the last-used export
+settings, and on the next opening the `f:slider` bound to the same key
+receives a string and the dialog fails to construct. The identifier bump
+of v1.3.0 only reset the persisted state; the crash came back as soon as
+a user typed a value. Reported by a user on LR Classic 16.0.1 / macOS
+15.8.4 ("worked once, second time this error", value typed in Quality).
+
+### Fixed
+- `WebPExporter.normalizeSettings()` converts persisted numeric settings
+  (`webp_quality`, `webp_method`, `webp_max_width`, `webp_max_height`)
+  back to clamped integers. Called in `startDialog` and at the top of
+  `sectionsForTopOfDialog`, before any control is built: users already
+  stuck on v1.3.0 recover by installing v1.3.1 over it, without a new
+  identifier.
+- Quality and Method edit fields are now numeric (`min`, `max`,
+  `increment = 1`, `precision = 0`); the Quality slider is `integral`.
+- `WebPExporter.parseNumber()` accepts a comma decimal separator
+  (`"80,5"`). Before, `tonumber` returned nil and the export silently
+  fell back to quality 80.
+
+### Other changes
+- `Info.lua` VERSION → `{ 1, 3, 1, 0 }`; identifier unchanged
+  (`com.photo-toolbox.webp-export-v2`, rule 1.1 of the release checklist).
+- Update checker `current` → `"1.3.1"`.
+- `docs/RELEASE_CHECKLIST.md`: new hard rule 1.8 and smoke-test step
+  "type a value, export, reopen the dialog".
+
 ## [1.3.0] — 2026-05-08 — Plan E: new plugin identifier (clean slate)
 
 ### Why

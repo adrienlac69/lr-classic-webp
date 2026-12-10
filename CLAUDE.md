@@ -23,8 +23,11 @@ P0 quality fix (TIFF intermediate format)
 Next: output folder picker, batch progress, complete localization, branded icon
 
 ## Known Issues
-_None tracked at this time. The M1 quality regression caused by the JPEG intermediate
-format was resolved on 2026-05-08 by forcing TIFF rendering._
+- **v1.3.1 (2026-12-10)**: export dialog crash `bad argument #3 to '?' (number expected,
+  got string)` fixed. Real cause: Quality/Method `edit_field` stored typed text as a string,
+  read back by the slider on the next opening (bug since v1.0.0; the v1.3.0 identifier bump
+  had only reset the state). See CHANGELOG 1.3.1 and RELEASE_CHECKLIST rule 1.8.
+  Pending: smoke test in LR Classic, release, site sync (`photo-toolbox`), reply to the user.
 
 ## Binaries
 - `cwebp` 1.4.0 bundled in `bin/mac/cwebp` and `bin/win/cwebp.exe`
