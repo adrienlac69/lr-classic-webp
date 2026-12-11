@@ -16,18 +16,23 @@ Lightroom Classic export plugin that converts photos to WebP format using bundle
 Adrien Lacour / Photo Toolbox
 
 ## Current Milestone
-**M2 IN PROGRESS — Photo Toolbox integration** (last updated 2026-05-08, plugin v1.1.0)
+**M2 IN PROGRESS — Photo Toolbox integration** (last updated 2026-12-11, plugin v1.3.1)
 
-Done: Vercel hosting, update checker, resize (LR-native model), file naming template,
-P0 quality fix (TIFF intermediate format)
-Next: output folder picker, batch progress, complete localization, branded icon
+Done: Vercel hosting, update checker, v1.3.1 stability fix (export dialog crash).
+Code base = v1.1.2 model since v1.2.4: `webp_resize` checkbox + max width/height (0 = auto),
+fixed `<base>.webp` naming, intermediate format left to LR's export settings.
+Next (v1.3.x track, one feature per release, each smoke-tested in LR Classic):
+reintroduce LR-native resize UI, file naming template, TIFF intermediate guarantee
+(programmatic, inside `processRenderedPhotos`, see RELEASE_CHECKLIST 1.2); then output
+folder picker, batch progress, complete localization, branded icon
 
 ## Known Issues
-- **v1.3.1 (2026-12-10)**: export dialog crash `bad argument #3 to '?' (number expected,
-  got string)` fixed. Real cause: Quality/Method `edit_field` stored typed text as a string,
-  read back by the slider on the next opening (bug since v1.0.0; the v1.3.0 identifier bump
-  had only reset the state). See CHANGELOG 1.3.1 and RELEASE_CHECKLIST rule 1.8.
-  Pending: smoke test in LR Classic, release, site sync (`photo-toolbox`), reply to the user.
+_None open._
+- Resolved in v1.3.1 (released 2026-12-11): export dialog crash `bad argument #3 to '?'
+  (number expected, got string)`. Real cause: Quality/Method `edit_field` stored typed text as
+  a string, read back by the slider on the next opening (bug since v1.0.0; the v1.3.0
+  identifier bump had only reset the state). Persisted strings are repaired by
+  `WebPExporter.normalizeSettings()`. See CHANGELOG 1.3.1 and RELEASE_CHECKLIST rule 1.8.
 
 ## Binaries
 - `cwebp` 1.4.0 bundled in `bin/mac/cwebp` and `bin/win/cwebp.exe`
@@ -39,11 +44,15 @@ Next: output folder picker, batch progress, complete localization, branded icon
 - Use `LrLogger("WebPExport")` for debug logging — log filenames only, never full paths
 - Use `LrPathUtils` for all path manipulation (never raw string concat)
 - Validate all user inputs against whitelists before shell concatenation
-- Intermediate render format = TIFF (forced via `LR_format` + `allowFileFormats = { "TIFF" }`),
-  color space sRGB, 8-bit, uncompressed — never JPEG (avoids double lossy compression)
-- File naming suffix sanitized via strict whitelist `[^%w%-_]` before any path or shell use
-- Resize values clamped to `[1, 65535]` and injected through `string.format("%d", ...)`
-- Plugin identifier: `com.photo-toolbox.webp-export`
+- Intermediate render format: not enforced today. Never declare `allowFileFormats` /
+  `allowColorSpaces` (RELEASE_CHECKLIST 1.2); a TIFF guarantee must be set programmatically
+  inside `processRenderedPhotos`
+- Numeric settings: read through `WebPExporter.parseNumber()`; every numeric key listed in
+  `NUMERIC_SETTINGS` (repaired before the dialog is built); every numeric `f:edit_field`
+  declares `min`, `max`, `increment`, `precision` (RELEASE_CHECKLIST 1.8)
+- Resize values clamped to `[0, 16383]` after `math.floor` (0 = auto)
+- Plugin identifier: `com.photo-toolbox.webp-export-v2` since v1.3.0 — never bump it again
+  without following RELEASE_CHECKLIST section 6
 - Naming: `photo-toolbox-webp.lrdevplugin` (dev) → `photo-toolbox-webp.lrplugin` (prod)
 
 ## Project Structure
@@ -66,8 +75,10 @@ photo-toolbox-webp.lrdevplugin/
 
 ## Distribution
 - **Distribution method:** GitHub Releases only (no ZIP in repo)
-- **Latest release:** [v1.0.0](https://github.com/adrienlac69/lr-classic-webp/releases/tag/v1.0.0)
-- **Release workflow:** tag → `gh release create` with ZIP + checksum as assets
+- **Latest release:** [v1.3.1](https://github.com/adrienlac69/lr-classic-webp/releases/tag/v1.3.1) (2026-12-11)
+- **Release workflow:** RELEASE_CHECKLIST section 4 (`gh release create --target main` with ZIP +
+  checksum). Run it from the maintainer's machine: cloud Claude Code sessions cannot push tags
+  or create releases (HTTP 403)
 
 ## Release Discipline
 **Before any PR touching `Info.lua`, `ExportServiceProvider.lua`, `ExportDialog.lua`, or `WebPExporter.lua`: read [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).** Five broken releases in a row (v1.2.0–v1.2.4) and a forced identifier bump to v1.3.0 codified the rules there. Skipping the manual LR Classic smoke test is what burned us.
