@@ -57,6 +57,13 @@ Every value that flows into a `LrTasks.execute` command must be one of:
 
 No raw concatenation of user input into a shell command. Ever.
 
+### 1.8 Every numeric `f:edit_field` declares `min`, `max`, `precision`
+
+An `f:edit_field` without `min` / `max` / `precision` is a text field: a typed value is stored as a **string**. LR persists it, and on the next opening any `f:slider` bound to the same key fails with `bad argument #3 to '?' (number expected, got string)`. This, not a corrupted state, was the real cause of the v1.2.x crashes and of the v1.3.0 user report fixed in v1.3.1.
+
+- Numeric fields: always `min`, `max`, `increment`, `precision`.
+- Never trust persisted values: `WebPExporter.normalizeSettings()` repairs numeric keys before the dialog is built. Any new numeric `exportPresetFields` key must be added to its `NUMERIC_SETTINGS` table.
+
 ---
 
 ## 2. Manual smoke test in LR Classic — before merge
@@ -67,6 +74,8 @@ Plugin behaviour is not testable in CI. Every PR that touches the four core Lua 
 - [ ] Plug-in Manager shows the expected version (matches `Info.lua` `VERSION` table).
 - [ ] File → Export → choose the WebP service.
 - [ ] **Export dialog renders without error.** This is the first line that broke v1.2.0–v1.2.4.
+- [ ] **Type a value** (not the slider) in Quality and in Method, export, close, then reopen File → Export: the dialog must render and show the typed values. This is the case that broke v1.0.0 → v1.3.0.
+- [ ] Upgrade path: with a state already broken by the previous release (dialog crashing), install the new version over it: the dialog must render.
 - [ ] Run an actual export on:
   - A landscape photo.
   - A portrait photo.

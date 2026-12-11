@@ -43,6 +43,60 @@ local function ensureGatekeeperCleared()
     logger:info("Gatekeeper quarantine cleared for cwebp")
 end
 
+--- Convert a persisted setting to a number.
+-- Accepts numbers and numeric strings, including a comma decimal separator
+-- ("80,5"). Before v1.3.1 the Quality and Method edit fields were text
+-- fields, so a typed value was persisted by LR as a string.
+-- @param value  any
+-- @return number or nil
+function WebPExporter.parseNumber(value)
+    if type(value) == "number" then
+        return value
+    end
+    if type(value) ~= "string" then
+        return nil
+    end
+    local s = value:gsub("^%s+", ""):gsub("%s+$", ""):gsub(",", ".")
+    return tonumber(s)
+end
+
+--- Round to the nearest integer and clamp to [minValue, maxValue].
+-- Falls back to defaultValue when value is not numeric.
+local function toIntInRange(value, minValue, maxValue, defaultValue)
+    local n = WebPExporter.parseNumber(value)
+    if not n or n ~= n then -- nil or NaN
+        return defaultValue
+    end
+    n = math.floor(n + 0.5)
+    if n < minValue then n = minValue end
+    if n > maxValue then n = maxValue end
+    return n
+end
+
+-- Numeric settings: key, min, max, default. Ranges match the dialog controls.
+local NUMERIC_SETTINGS = {
+    { key = "webp_quality",    min = 1, max = 100,   default = 80 },
+    { key = "webp_method",     min = 0, max = 6,     default = 4 },
+    { key = "webp_max_width",  min = 0, max = 16383, default = 0 },
+    { key = "webp_max_height", min = 0, max = 16383, default = 0 },
+}
+
+--- Repair numeric settings in place so every one holds an integer number.
+-- Must run before the dialog controls are built: a string value bound to
+-- f:slider crashes the dialog with "bad argument #3 to '?' (number
+-- expected, got string)". Writes only the keys that need a change.
+-- @param propertyTable  LR export property table
+function WebPExporter.normalizeSettings(propertyTable)
+    for _, spec in ipairs(NUMERIC_SETTINGS) do
+        local current = propertyTable[spec.key]
+        local fixed   = toIntInRange(current, spec.min, spec.max, spec.default)
+        if current ~= fixed then
+            propertyTable[spec.key] = fixed
+            logger:info("Repaired setting " .. spec.key .. " (was " .. type(current) .. ")")
+        end
+    end
+end
+
 local VALID_PRESETS  = { default=true, photo=true, picture=true, drawing=true, icon=true, text=true }
 local VALID_METADATA = { all=true, exif=true, xmp=true, icc=true, none=true }
 
@@ -66,7 +120,7 @@ local function buildCommand(srcPath, dstPath, settings)
     local cwebp = getCwebpPath()
     local args  = {}
 
-    local quality = tonumber(settings.webp_quality)
+    local quality = WebPExporter.parseNumber(settings.webp_quality)
     if not quality or quality < 0 or quality > 100 then
         quality = 80
     end
@@ -77,7 +131,7 @@ local function buildCommand(srcPath, dstPath, settings)
         preset = "photo"
     end
 
-    local method = tonumber(settings.webp_method)
+    local method = WebPExporter.parseNumber(settings.webp_method)
     if not method or method < 0 or method > 6 then
         method = 4
     end
@@ -102,8 +156,8 @@ local function buildCommand(srcPath, dstPath, settings)
     end
 
     if settings.webp_resize then
-        local maxW = tonumber(settings.webp_max_width) or 0
-        local maxH = tonumber(settings.webp_max_height) or 0
+        local maxW = WebPExporter.parseNumber(settings.webp_max_width) or 0
+        local maxH = WebPExporter.parseNumber(settings.webp_max_height) or 0
         maxW = math.max(0, math.min(16383, math.floor(maxW)))
         maxH = math.max(0, math.min(16383, math.floor(maxH)))
         if maxW > 0 or maxH > 0 then

@@ -23,11 +23,19 @@ function ExportDialog.sectionsForTopOfDialog(f, propertyTable)
                     value = bind "webp_quality",
                     min   = 1,
                     max   = 100,
+                    integral = true,
                     width_in_chars = 20,
                 },
+                -- Numeric field (min/max/precision): a plain edit_field
+                -- stores typed text as a string, which crashed the slider
+                -- bound to the same key on the next dialog opening.
                 f:edit_field {
                     value = bind "webp_quality",
                     width_in_chars = 4,
+                    min = 1,
+                    max = 100,
+                    increment = 1,
+                    precision = 0,
                 },
             },
 
@@ -66,6 +74,10 @@ function ExportDialog.sectionsForTopOfDialog(f, propertyTable)
                 f:edit_field {
                     value = bind "webp_method",
                     width_in_chars = 3,
+                    min = 0,
+                    max = 6,
+                    increment = 1,
+                    precision = 0,
                 },
             },
 
